@@ -7,10 +7,15 @@ const canvas = byId('map');
 const ctx = canvas.getContext('2d');
 const station = byId('station');
 const layers = {
-  dust: { column: 2, units: 'Dust · µg/m³', low: [127, 135, 88], high: [255, 195, 112] },
-  pm: { column: 3, units: 'PM2.5 · µg/m³', low: [147, 108, 111], high: [250, 170, 159] },
-  rain: { column: 7, units: 'Rain · mm/h', low: [85, 130, 117], high: [155, 229, 214] }
+  dust: { column: 2, units: 'Dust · µg/m³', low: [76, 77, 59], high: [247, 193, 112] },
+  pm: { column: 3, units: 'PM2.5 · µg/m³', low: [77, 68, 83], high: [243, 163, 195] },
+  rain: { column: 7, units: 'Rain · mm/h', low: [59, 82, 80], high: [140, 222, 230] }
 };
+const mapLabels = [
+  ['Dakar', 14.7, -17.45, -1], ['Cairo', 30.04, 31.24, 1],
+  ['Kinshasa', -4.33, 15.31, -1], ['Muqdisho', 2.05, 45.32, 1], ['Cape Town', -33.92, 18.42, -1]
+];
+const launchSnapshot = document.querySelector('meta[name="deployment-mode"]')?.content === 'snapshot';
 let points, geo, projectedPoints, range, selected, layer = 'dust';
 
 function addText(parent, tag, label) {
@@ -23,7 +28,7 @@ function addText(parent, tag, label) {
 function renderStatus(id, feed, hours) {
   const status = snapshotStatus(feed, hours);
   const badge = byId(id);
-  badge.textContent = status;
+  badge.textContent = launchSnapshot && status === 'Live' ? 'Snapshot' : status;
   badge.dataset.state = status;
 }
 
@@ -40,49 +45,89 @@ function drawMap() {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const scale = Math.min((width - 22) / 72, (height - 18) / 74);
+  const padX = width < 450 ? 48 : 72;
+  const scale = Math.min((width - padX) / 76, (height - 40) / 80);
   const x = (lon) => width / 2 + (lon - 17) * scale;
   const y = (lat) => height / 2 - (lat - 1) * scale;
 
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#29322c';
+  ctx.fillStyle = '#a0a999';
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.textBaseline = 'middle';
+  for (let latitude = -30; latitude <= 30; latitude += 10) {
+    const position = y(latitude);
+    ctx.beginPath();
+    ctx.moveTo(x(-21), position);
+    ctx.lineTo(x(55), position);
+    ctx.stroke();
+    if (latitude % 20 === 0 || width > 450) {
+      ctx.textAlign = 'right';
+      ctx.fillText(latitude === 0 ? '0°' : `${Math.abs(latitude)}°${latitude > 0 ? 'N' : 'S'}`, x(-21) - 4, position);
+    }
+  }
+  for (let longitude = -20; longitude <= 50; longitude += 10) {
+    const position = x(longitude);
+    ctx.beginPath();
+    ctx.moveTo(position, y(-37));
+    ctx.lineTo(position, y(40));
+    ctx.stroke();
+    if (longitude % 20 === 0) {
+      ctx.textAlign = 'center';
+      ctx.fillText(longitude === 0 ? '0°' : `${Math.abs(longitude)}°${longitude > 0 ? 'E' : 'W'}`, position, y(-37) + 11);
+    }
+  }
+
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  ctx.lineWidth = 0.8;
   for (const ring of geo.land) {
     ctx.beginPath();
     ctx.moveTo(x(ring[0]), y(ring[1]));
     for (let i = 2; i < ring.length; i += 2) ctx.lineTo(x(ring[i]), y(ring[i + 1]));
     ctx.closePath();
-    ctx.fillStyle = '#203b31';
+    ctx.fillStyle = '#29362b65';
     ctx.fill();
-    ctx.strokeStyle = '#425a4a';
-    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = '#536353';
     ctx.stroke();
   }
   for (const [weight, path] of geo.rivers) {
     ctx.beginPath();
     ctx.moveTo(x(path[0]), y(path[1]));
     for (let i = 2; i < path.length; i += 2) ctx.lineTo(x(path[i]), y(path[i + 1]));
-    ctx.lineWidth = 0.35 + weight * 0.22;
-    ctx.strokeStyle = weight >= 0.8 ? '#7caa93' : '#537e6b';
+    ctx.lineWidth = 0.45 + weight * 0.47;
+    ctx.strokeStyle = weight >= 0.8 ? '#86a99b' : '#537467';
     ctx.stroke();
   }
 
   const { column, low, high } = layers[layer];
   projectedPoints = points.map(([lat, lon]) => [x(lon), y(lat)]);
   projectedPoints.forEach(([px, py], i) => {
-    const normalized = Math.sqrt(points[i][column] / range);
-    const color = low.map((starting, j) => Math.round(starting + normalized * (high[j] - starting)));
+    const intensity = Math.sqrt(Math.max(0, points[i][column]) / range);
+    const color = low.map((from, j) => Math.round(from + intensity * (high[j] - from)));
+    const radius = Math.min(1.65, scale * 0.29) + 4.8 * intensity;
     ctx.fillStyle = 'rgb(' + color.join(',') + ')';
-    ctx.beginPath();
-    ctx.arc(px, py, 2 + Math.min(1, scale / 6) * (1 + 4 * normalized), 0, 2 * Math.PI);
-    ctx.fill();
+    ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
   });
 
+  ctx.font = '11px "IBM Plex Sans", sans-serif';
+  ctx.fillStyle = '#c1cbb9';
+  ctx.strokeStyle = '#101510';
+  ctx.lineWidth = 3;
+  for (const [name, lat, lon, side] of mapLabels) {
+    if (width < 450 && name === 'Dakar') continue;
+    const labelX = x(lon) + side * 5;
+    const labelY = y(lat) + 5;
+    ctx.textAlign = side > 0 ? 'left' : 'right';
+    ctx.fillRect(x(lon) - 1, y(lat) - 1, 2, 2);
+    ctx.strokeText(name, labelX, labelY);
+    ctx.fillText(name, labelX, labelY);
+  }
+
   const [activeX, activeY] = projectedPoints[selected];
-  ctx.beginPath();
-  ctx.arc(activeX, activeY, 9, 0, 2 * Math.PI);
-  ctx.strokeStyle = '#f4f2dc';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  ctx.strokeStyle = '#f8ebca';
+  ctx.lineWidth = 1.25;
+  ctx.strokeRect(activeX - 9, activeY - 9, 18, 18);
 }
 
 function selectLayer(name) {
@@ -92,8 +137,11 @@ function selectLayer(name) {
   byId('map-units').textContent = units;
   byId('map-max').textContent = number.format(range);
   byId('scale-colors').style.background = 'linear-gradient(90deg,rgb(' + low.join(',') + '),rgb(' + high.join(',') + '))';
-  document.querySelectorAll('[data-layer]').forEach((button) => {
+  document.querySelectorAll('.layers button').forEach((button) => {
     button.setAttribute('aria-pressed', button.dataset.layer === name);
+  });
+  document.querySelectorAll('#air-metrics [data-layer]').forEach((reading) => {
+    reading.dataset.selected = String(reading.dataset.layer === name);
   });
   drawMap();
 }
@@ -103,18 +151,22 @@ function showPoint(index) {
   station.value = index;
   const [, , dust, pm, u, v, soil, rain] = points[index];
   const readings = [
-    ['Dust', number.format(dust) + ' µg/m³'],
-    ['PM2.5', number.format(pm) + ' µg/m³'],
+    ['Dust', number.format(dust) + ' µg/m³', 'dust'],
+    ['PM2.5', number.format(pm) + ' µg/m³', 'pm'],
     ['Wind speed', number.format(Math.hypot(u, v)) + ' m/s'],
     ['Soil moisture', number.format(soil * 100) + '%'],
-    ['Rain rate', number.format(rain) + ' mm/h'],
+    ['Rain rate', number.format(rain) + ' mm/h', 'rain'],
     ['Artwork tempo', number.format(Math.max(8, Math.min(18, 8 + (pm - 8) / 3))) + ' breaths/min']
   ];
   const reference = byId('air-metrics');
-  reference.replaceChildren(...readings.map(([label, value]) => {
+  reference.replaceChildren(...readings.map(([label, value, readingLayer]) => {
     const row = document.createElement('div');
     addText(row, 'dt', label);
     addText(row, 'dd', value);
+    if (readingLayer) {
+      row.dataset.layer = readingLayer;
+      row.dataset.selected = String(readingLayer === layer);
+    }
     return row;
   }));
   drawMap();
@@ -130,7 +182,7 @@ function renderAir(air) {
   station.replaceChildren(...options);
   const strongestDust = points.reduce((best, point, i) => point[2] > points[best][2] ? i : best, 0);
   byId('air-note').textContent = points.length + ' modeled grid points · ' + snapshotTime(air)
-    + (air.sample ? ' · Sample rain values are shown as hourly rates.' : ' · Rain is expressed as an hourly rate.');
+    + ' · CAMS and Open-Meteo';
   showPoint(strongestDust);
   selectLayer('dust');
   station.addEventListener('change', () => showPoint(Number(station.value)));
@@ -144,7 +196,7 @@ function renderAir(air) {
     if (nearest >= 0) showPoint(nearest);
   });
   new ResizeObserver(drawMap).observe(canvas);
-  document.querySelectorAll('[data-layer]').forEach((button) => {
+  document.querySelectorAll('.layers button').forEach((button) => {
     button.addEventListener('click', () => selectLayer(button.dataset.layer));
   });
 }
