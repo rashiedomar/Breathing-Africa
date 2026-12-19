@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breathing Africa</title>
+<link rel="icon" href="data:,">
+<meta property="og:title" content="Breathing Africa">
+<meta property="og:description" content="Africa drawn only by its rivers, breathing with today's dust, rain, river flow, daylight and fire.">
+<meta property="og:url" content="https://rashiedomar.github.io/Breathing-Africa/">
+<meta property="og:image" content="https://rashiedomar.github.io/Breathing-Africa/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Africa drawn only by its rivers, breathing with live dust, wind and fire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0A0908; --bone: #E9DFCB; --dim: #8E8676; --sub: #B9B09E; --line: #3A352D; --ember: #FF5A2E; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--bone); overflow: hidden; }
+  body { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .title { position: fixed; top: 28px; left: 32px; pointer-events: none; opacity: 0; transition: opacity 1.6s 0.4s; }
+  body.on .title { opacity: 1; }
+  #grain { position: fixed; inset: 0; pointer-events: none; background-size: 220px; opacity: 0.07; }
+  .poem { position: fixed; top: 34px; right: 40px; width: 330px; font-family: 'Instrument Serif', Georgia, serif; font-size: 19px; line-height: 1.45; color: var(--bone); pointer-events: none; }
+  .poem span { display: block; opacity: 0; transform: translateY(4px); transition: opacity 1.4s, transform 1.4s; }
+  body.on .poem span { opacity: .88; transform: none; }
+  .poem .dash { color: var(--dim); }
+  body.on .poem span:nth-child(1) { transition-delay: 2.6s } body.on .poem span:nth-child(2) { transition-delay: 3.3s } body.on .poem span:nth-child(3) { transition-delay: 4s }
+  body.on .poem span:nth-child(4) { transition-delay: 4.7s } body.on .poem span:nth-child(5) { transition-delay: 5.4s } body.on .poem span:nth-child(6) { transition-delay: 6.1s }
+  body.on .poem span:nth-child(7) { transition-delay: 6.8s } body.on .poem span:nth-child(8) { transition-delay: 7.5s }
+  .snd { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--dim); cursor: pointer; display: grid; place-items: center; }
+  .snd[aria-pressed="true"] { color: var(--bone); border-color: var(--bone); }
+  .snd:hover, .snd:focus-visible { border-color: var(--bone); outline: none; }
+  @media (prefers-reduced-motion: reduce) { .title, .poem span { transition: none !important; } }
+  .title h1 { margin: 0; line-height: 1; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 30px; letter-spacing: -0.01em; }
+  .field-link { display: inline-block; padding: 7px 0; color: var(--bone); font-size: 12px; text-underline-offset: 4px; pointer-events: auto; }
+  .field-link:focus-visible { outline: 1px solid var(--bone); outline-offset: 4px; }
+  .fact { margin: 8px 0 0; max-width: 300px; min-height: 3.2em; font-size: 12px; line-height: 1.6; color: var(--dim); transition: opacity 1.2s; }
+  .now { position: fixed; left: 32px; bottom: 30px; max-width: min(900px, calc(100vw - 420px)); font-size: 12px; line-height: 1.7; color: var(--sub); pointer-events: none; }
+  .now b { color: var(--bone); font-weight: 500; }
+  .breath { position: fixed; right: 32px; bottom: 22px; display: flex; align-items: baseline; gap: 18px; }
+  .word { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 34px; color: var(--bone); min-width: 110px; text-align: right; transition: opacity .6s; }
+  .about-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--bone); font: 500 15px 'JetBrains Mono', monospace; cursor: pointer; }
+  .about-btn:hover, .about-btn:focus-visible { border-color: var(--bone); outline: none; }
+  .tip { position: fixed; pointer-events: none; font-size: 11px; line-height: 1.5; color: var(--bone); background: var(--ink); border: 1px solid var(--line); padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .2s; max-width: calc(100vw - 20px); overflow-wrap: anywhere; }
+  .panel { position: fixed; right: 32px; bottom: 84px; width: min(360px, calc(100vw - 64px)); max-height: calc(100vh - 120px); overflow-y: auto; background: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 16px; font-size: 12px; line-height: 1.5; color: var(--sub); display: none; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .panel.open { display: block; }
+  .panel h2 { margin: 0 0 12px; font: 400 24px/1 'Instrument Serif', Georgia, serif; color: var(--bone); }
+  .key { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 9px; }
+  .key li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: center; }
+  .key svg { width: 28px; height: 14px; display: block; }
+  .key b { color: var(--bone); font-weight: 500; }
+  .panel .try { margin: 0 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .panel .src { margin: 0 0 6px; font-size: 11px; color: var(--dim); }
+  .panel a { color: var(--sub); }
+  .sample { color: var(--ember); }
+  .swatches { display: flex; gap: 2px; }
+  .sw { width: 30px; height: 44px; border: 0; background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; }
+  .sw i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); box-shadow: inset 0 0 0 4px var(--c1); background: var(--c2); }
+  .sw[aria-pressed="true"] i { outline: 1.5px solid var(--bone); outline-offset: 3px; }
+  .sw:focus-visible { outline: 1.5px solid var(--bone); }
+  @media (max-width: 900px) { .poem { display: none; } }
+  @media (max-width: 640px) {
+    .title { top: 18px; left: 18px; right: 18px; } .title h1 { font-size: 24px; } .fact { max-width: none; font-size: 11px; }
+    .now { left: 18px; right: 18px; bottom: 84px; font-size: 11px; max-width: none; }
+    .breath { right: 18px; bottom: 18px; } .word { font-size: 28px; }
+    .panel { right: 18px; bottom: 76px; width: calc(100vw - 36px); max-height: calc(100vh - 110px); }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="grain" aria-hidden="true"></div>
+<p class="poem" id="poem" aria-label="Today's poem"></p>
+<div class="title"><h1>Breathing Africa</h1><p class="fact" id="fact"></p><a class="field-link" href="dashboard/">Field Notes dashboard <span aria-hidden="true">↗</span></a></div>
+<p class="now" id="now" aria-live="polite">Listening for the first breath…</p>
+<div class="breath">
+  <span class="word" id="word" aria-hidden="true">inhale</span>
+  <div class="swatches" role="group" aria-label="Colour">
+    <button class="sw" data-t="night" aria-label="Night" style="--c1:#0A0908;--c2:#E9DFCB"><i></i></button>
+    <button class="sw" data-t="white" aria-label="White" style="--c1:#FFFFFF;--c2:#3A5C70"><i></i></button>
+  </div>
+  <button class="snd" id="snd" aria-pressed="false" aria-label="Hear Africa breathe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
+  <button class="about-btn" id="aboutBtn" aria-expanded="false" aria-controls="panel" aria-label="What am I looking at?">?</button>
+</div>
+<div class="tip" id="tip" role="status"></div>
+<section class="panel" id="panel" aria-label="How to read Breathing Africa">
+  <h2>How to read it</h2>
+  <ul class="key">
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M1 10 C8 2, 14 14, 27 4" fill="none" stroke="var(--bone)" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Rivers</b> weighted by modeled flow where available</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M1 10 C8 2, 14 14, 27 4" fill="none" stroke="var(--line)" stroke-width="1.4"/><circle cx="9" cy="6.5" r="1.6" fill="var(--bone)"/><circle cx="17" cy="8.6" r="1.6" fill="var(--bone)"/></svg><span><b>The breath</b>, light running in and out</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><circle cx="10" cy="7" r="6" fill="#3F8A5C" opacity=".55"/><circle cx="17" cy="7" r="5" fill="#2C6440" opacity=".6"/></svg><span><b>Leaves</b> where the ground is wet</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><g fill="none" stroke="#C9A06A" stroke-width="1" stroke-linecap="round"><path d="M2 5 q6 -3 12 0 t12 0"/><path d="M2 10 q6 -3 12 0 t12 0"/></g></svg><span><b>Dunes</b> where it's dry, rolling downwind with today's wind</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><g fill="#C9964F"><circle cx="5" cy="9" r="1.1"/><circle cx="10" cy="5" r="1.1"/><circle cx="15" cy="8" r="1.1"/><circle cx="20" cy="4" r="1.1"/><circle cx="24" cy="9" r="1.1"/></g></svg><span><b>Dust</b> on today's wind</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><g fill="var(--ember)"><rect x="6" y="6" width="3" height="3"/><rect x="13" y="3" width="3" height="3"/><rect x="19" y="8" width="3" height="3"/></g></svg><span><b>Heat detections</b> from the 24-hour satellite snapshot</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><circle cx="14" cy="7" r="5.5" fill="none" stroke="var(--bone)" stroke-width="1"/><circle cx="14" cy="7" r="2.6" fill="none" stroke="var(--bone)" stroke-width="1" opacity=".6"/></svg><span><b>Rain</b> in the weather snapshot</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><circle cx="10" cy="9" r="3" fill="none" stroke="#9FD0AE" stroke-width="1"/><circle cx="17" cy="4.5" r="2" fill="none" stroke="#9FD0AE" stroke-width="1"/></svg><span><b>Forests</b> breathing out, by day only</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><rect x="1" y="2" width="26" height="10" rx="5" fill="var(--dim)" opacity=".35"/><path d="M14 2 v10" stroke="#FFB060" stroke-width="2"/></svg><span><b>Night</b>, and the <b>golden line</b> where the sun rises or sets</span></li>
+    <li><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M2 7 h4 l2-4 l3 8 l3-8 l3 8 l2-4 h7" fill="none" stroke="var(--bone)" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Each place breathes at its own pace: the worse its air, the <b>faster</b></span></li>
+  </ul>
+  <p class="try">Hover or tap anywhere for local time, sunset, dust and rain. The poem follows the data behind the map.</p>
+  <p class="src">Data: <a href="https://open-meteo.com/">Open-Meteo</a> (Copernicus CAMS, ECMWF, GloFAS) · <a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a><br>Facts: <a href="https://par.nsf.gov/servlets/purl/10408639">Kok et al.</a> · <a href="https://climate.esa.int/en/news-events/african-burned-area-and-emissions-much-larger-than-thought">ESA</a> · <a href="https://www.wri.org/insights/forests-absorb-twice-much-carbon-they-emit-each-year">WRI</a> · <a href="https://www.nasa.gov/missions/calipso/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants">NASA</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2791565">Washington et al.</a></p>
+  <p class="src" id="stamp"></p>
+</section>
+<script src="data-status.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
