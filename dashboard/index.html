@@ -3,109 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f0e5">
+  <meta name="deployment-mode" content="snapshot">
+  <meta name="theme-color" content="#121512">
   <meta name="description" content="Explore the air, river flow and satellite fire detections behind Breathing Africa.">
   <title>Field Notes · Breathing Africa</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="../data-status.js"></script>
-  <script defer src="dashboard.js"></script>
+  <script defer src="dashboard.js?v=2"></script>
 </head>
 <body>
   <header class="masthead frame">
     <a class="wordmark" href="../">Breathing Africa</a>
     <nav aria-label="Project">
       <a href="../">Animated map <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/rashiedomar/Breathing-Africa">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/rashiedomar/Breathing-Africa">Source <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
 
   <main class="frame">
-    <section class="heading" aria-labelledby="title">
-      <div>
-        <p class="eyebrow">Breathing Africa / Dashboard</p>
-        <h1 id="title">Field <em>Notes</em></h1>
-      </div>
-      <p>Read the data that moves the map. Explore dust, fine particles and rain on Africa’s land grid, compare river flow with the past year, and see where satellites detected heat.</p>
-    </section>
-
-    <p id="load" role="status">Loading data snapshots…</p>
+    <h1>Field Notes</h1>
+    <p id="load" role="status">Loading observations…</p>
     <noscript><p>Enable JavaScript to explore the data snapshots.</p></noscript>
     <div id="observations" hidden>
-      <section class="atlas" aria-labelledby="air-title">
-        <div class="map-card">
-          <div class="map-head">
-            <div>
-              <p class="eyebrow">CAMS + Open-Meteo</p>
-              <h2 id="air-title">Air &amp; weather</h2>
+      <section class="atlas" aria-label="Atmospheric observations">
+        <div class="map-region">
+          <div class="map-toolbar">
+            <div class="layers" role="group" aria-label="Map layer">
+              <button type="button" data-layer="dust" aria-pressed="true">Dust</button>
+              <button type="button" data-layer="pm" aria-pressed="false">PM2.5</button>
+              <button type="button" data-layer="rain" aria-pressed="false">Rain</button>
             </div>
             <span class="status" id="air-status"></span>
           </div>
-          <div class="layers" role="group" aria-label="Map layer">
-            <button type="button" data-layer="dust" aria-pressed="true">Dust</button>
-            <button type="button" data-layer="pm" aria-pressed="false">PM2.5</button>
-            <button type="button" data-layer="rain" aria-pressed="false">Rain</button>
-          </div>
-          <canvas id="map" role="img" aria-label="Africa’s rivers and atmospheric grid. Choose a grid point below to read its values."></canvas>
+          <canvas id="map" role="img" aria-label="Map of Africa’s rivers and atmospheric grid. Use the grid point selector to read each location."></canvas>
           <div class="map-key">
             <span id="map-units"></span>
             <span class="scale"><span>0</span><i id="scale-colors" aria-hidden="true"></i><span id="map-max"></span></span>
           </div>
         </div>
-        <div class="station">
-          <div>
-            <p class="eyebrow">Point readings</p>
-            <h2>Read the air</h2>
-            <p class="muted">Select a dot on the map or choose a grid point.</p>
-          </div>
-          <div class="station-control">
-            <label for="station">Grid point</label>
-            <select id="station"></select>
-          </div>
+
+        <aside class="station" aria-labelledby="station-title">
+          <h2 id="station-title">Grid point</h2>
+          <select id="station" aria-labelledby="station-title"></select>
           <dl id="air-metrics" class="reading" aria-live="polite"></dl>
           <p id="air-note" class="fine"></p>
-        </div>
+        </aside>
       </section>
 
       <div class="lower">
-        <section class="paper-card" aria-labelledby="flow-title">
-          <div class="card-head">
-            <div>
-              <p class="eyebrow">GloFAS · Copernicus</p>
-              <h2 id="flow-title">Rivers</h2>
-            </div>
+        <section aria-labelledby="flow-title">
+          <div class="section-head">
+            <h2 id="flow-title">River discharge</h2>
             <span class="status" id="flow-status"></span>
           </div>
-          <p class="muted" id="flow-intro">Daily modeled discharge compared with the median of the preceding year.</p>
           <div class="flow-scroll">
             <table id="flow-table">
-              <caption class="sr-only">Modeled river discharge and preceding year median in cubic metres per second</caption>
-              <thead><tr><th scope="col">River</th><th scope="col">Daily</th><th scope="col">Median</th><th scope="col">Change</th></tr></thead>
+              <caption class="sr-only">Modeled river discharge compared with the 365-day median, in cubic metres per second</caption>
+              <thead><tr><th scope="col">River</th><th scope="col">Daily</th><th scope="col">365-day median</th><th scope="col">Change</th></tr></thead>
               <tbody id="flow-rows"></tbody>
             </table>
           </div>
           <p id="flow-note" class="fine"></p>
         </section>
 
-        <section class="paper-card fire-card" aria-labelledby="fires-title">
-          <div class="card-head">
-            <div>
-              <p class="eyebrow">NASA FIRMS · VIIRS</p>
-              <h2 id="fires-title">Active fire</h2>
-            </div>
+        <section class="fire" aria-labelledby="fires-title">
+          <div class="section-head">
+            <h2 id="fires-title">Fire detections</h2>
             <span class="status" id="fire-status"></span>
           </div>
           <p class="fire-total" id="fire-total"></p>
-          <p class="muted">Grid cells with a satellite heat detection in the 24-hour window. Nearby detections are merged.</p>
+          <p class="fine">Grid cells with a VIIRS heat detection in 24 hours. Nearby detections were merged.</p>
           <p id="fire-note" class="fine"></p>
         </section>
       </div>
     </div>
     <footer>
-      <p>Data from <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://open-meteo.com/en/docs/flood-api">GloFAS</a>, <a href="https://firms.modaps.eosdis.nasa.gov/active_fire/">NASA FIRMS</a> and <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
+      <p>Data from <a href="https://open-meteo.com/">Open-Meteo / CAMS</a>, <a href="https://open-meteo.com/en/docs/flood-api">GloFAS</a>, <a href="https://firms.modaps.eosdis.nasa.gov/active_fire/">NASA FIRMS</a> and <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
     </footer>
   </main>
 </body>
