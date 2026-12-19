@@ -41,7 +41,7 @@
   const $panel = document.getElementById('panel'), $btn = document.getElementById('aboutBtn'), $stamp = document.getElementById('stamp');
 
   let W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0, K = 1, ready = false;
-  let geo, air, fires, fireFeed, rivers = [], riverCum = [], riverTotal = 0, landRings = [];
+  let geo, air, fireFeed, embers = [], rivers = [], riverCum = [], riverTotal = 0, landRings = [];
   let plumeSprites = [], particles = [], grains = [], bubbles = [], wetSpots = [], wetCum = [], wetTotal = 0;
   let nearestGrid, dustCum = [], dustTotal = 0, period = 6, nightAt = () => 0, goldAt = () => 0, sunSide = () => 0, sunTimes = () => null, lastShade = 0;
   let hoverRiver = null, introStart = 0, audio = null;
@@ -525,11 +525,11 @@
     }
 
     // fires
-    if (fires.length) {
+    if (embers.length) {
       ctx.fillStyle = T.fire;
       for (let gi = 0; gi < 8; gi++) {
         ctx.globalAlpha = (0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * (2.1 + gi * 0.37) + gi * 1.7)) * (0.7 + 0.3 * b)) * fade;
-        for (let i = gi; i < fires.length; i += 8) { const f = fires[i]; const sz = Math.min(3.2, 1 + f[2] / 60) * Math.max(0.8, K); ctx.fillRect(f[3] - sz / 2, f[4] - sz / 2, sz, sz); }
+        for (let i = gi; i < embers.length; i += 8) { const f = embers[i]; const sz = Math.min(3.2, 1 + f[2] / 60) * Math.max(0.8, K); ctx.fillRect(f[3] - sz / 2, f[4] - sz / 2, sz, sz); }
       }
       ctx.globalAlpha = 1;
     }
@@ -563,7 +563,15 @@
   }
 
   function place() {
-    for (const f of fires) { const p = px(f[1], f[0]); f[3] = p[0]; f[4] = p[1]; }
+    // Keep the strongest ember where nearby detections share the same screen space.
+    const firePixels = new Map();
+    for (const [lat, lon, power] of fireFeed.fires) {
+      if (!onLand(lon, lat)) continue;
+      const [x, y] = px(lon, lat);
+      const cell = `${Math.floor(x / 3)},${Math.floor(y / 3)}`;
+      if (!firePixels.has(cell) || firePixels.get(cell)[2] < power) firePixels.set(cell, [lat, lon, power, x, y]);
+    }
+    embers = [...firePixels.values()];
     for (const c of geo.cities) { c.p = px(c[1], c[0]); c.rate = rateAt(c[1], c[0]); }
   }
 
@@ -574,7 +582,7 @@
     const statuses = feeds.map(([label, feed, hours]) => [label, snapshotStatus(feed, hours), snapshotTime(feed)]);
     const facts = [snapshotTime(air)];
     if (top[2] > 60) facts.push(`dust <b>${Math.round(top[2])}</b> µg/m³ over ${region(top[0], top[1])}`);
-    if (fires.length) facts.push(`<b>${fires.length.toLocaleString()}</b> heat-detection cells`);
+    if (fireFeed.fires.length) facts.push(`<b>${fireFeed.fires.length.toLocaleString()}</b> heat-detection cells`);
     facts.push(`<b>${air.rate}</b> breaths a minute`);
     for (const state of ['Sample', 'Delayed']) {
       const affected = statuses.filter(([, status]) => status === state).map(([label]) => label.toLowerCase());
@@ -597,7 +605,7 @@
     else lines.push(nightAt(MOG[1], MOG[0]) > 0.5 ? 'Night has reached Muqdisho.' : 'Morning light on the Horn.');
     const wet = air.points.filter((p) => (p[7] || 0) > 0.3).sort((x, y) => y[7] - x[7]);
     if (wet.length) lines.push(`Rain falls on ${region(wet[0][0], wet[0][1])}.`);
-    else if (fires.length > 500) lines.push('Fire walks the dry grass.');
+    else if (fireFeed.fires.length > 500) lines.push('Fire walks the dry grass.');
     const html = lines.map((l) => `<span>${l}</span>`).join('') + '<span class="dash">—</span><span>Africa breathes.</span><span>We breathe with it.</span>';
     if ($poem.dataset.text !== html) { $poem.dataset.text = html; $poem.innerHTML = html; }
   }
@@ -644,7 +652,6 @@
 
   async function start() {
     [geo, air, fireFeed, flow] = await Promise.all([getJSON('data/geo.json'), getJSON('data/air.json'), getJSON('data/fires.json'), getJSON('data/flow.json')]);
-    fires = fireFeed.fires;
     landRings = geo.land;
     layout(); buildGrid(); for (const r of rivers) { const m = r.ll[r.ll.length >> 1]; r.rate = rateAt(m[0], m[1]); } sunNow(); buildLeaves(); place(); sentence(); ready = true; introStart = performance.now(); requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('on')));
     const phone = W < 640;
